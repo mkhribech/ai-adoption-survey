@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Knowledge &amp; Adoption Survey</title>
+<style>
+  :root{
+    --bg:#0f1020; --panel:#17182b; --panel2:#1e2038; --ink:#e9e9f4; --muted:#a4a6c4;
+    --line:#2c2e4a; --brand:#7c6cff; --brand2:#a78bff; --good:#39d98a; --warn:#ffb84d;
+    --bad:#ff6b7a; --info:#4dc4ff; --chip:#242647;
+    --shadow:0 12px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 80% -10%,#232447 0,transparent 60%),
+               radial-gradient(1000px 600px at -10% 10%,#1a1b34 0,transparent 55%),var(--bg);
+    color:var(--ink); line-height:1.5; min-height:100vh;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 80px}
+  header.top{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+    display:grid;place-items:center;font-weight:800;color:#fff;box-shadow:0 6px 18px rgba(124,108,255,.5)}
+  h1{font-size:22px;margin:0}
+  .sub{color:var(--muted);font-size:14px;margin:2px 0 0}
+  .tabs{display:flex;gap:8px;margin:22px 0 18px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    padding:9px 15px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+  .tab.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 22px;margin:16px 0;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:18px}
+  .card .desc{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .q{padding:16px 0;border-top:1px dashed var(--line)}
+  .q:first-of-type{border-top:none}
+  .q .label{font-weight:600;margin-bottom:10px;display:flex;gap:8px}
+  .q .num{color:var(--brand2);font-weight:800;min-width:34px}
+  .opts{display:flex;flex-direction:column;gap:8px;margin-left:34px}
+  .opt{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);
+    padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;transition:.12s}
+  .opt:hover{border-color:var(--brand)}
+  .opt input{accent-color:var(--brand);width:16px;height:16px}
+  .likert{display:flex;gap:6px;margin-left:34px;flex-wrap:wrap}
+  .likert label{flex:1;min-width:64px;text-align:center;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:8px 4px;cursor:pointer;font-size:12.5px;color:var(--muted)}
+  .likert label span{display:block;font-size:18px;font-weight:800;color:var(--ink)}
+  .likert input{display:none}
+  .likert input:checked + span{color:var(--brand2)}
+  .likert label:has(input:checked){border-color:var(--brand);background:#242647}
+  .pill{display:inline-block;background:var(--chip);color:var(--brand2);font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:middle}
+  .branch-note{background:#1c2033;border:1px dashed var(--brand);border-radius:12px;padding:12px 14px;
+    color:var(--brand2);font-size:13px;margin:14px 0}
+  textarea{width:100%;margin-left:0;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:10px;font-family:inherit;font-size:14px;resize:vertical;min-height:64px}
+  .btn{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:none;
+    padding:13px 26px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(124,108,255,.4)}
+  .btn.ghost{background:var(--panel2);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  .hide{display:none !important}
+  .muted{color:var(--muted)}
+  .meta{color:var(--muted);font-size:13px}
+  /* results */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .kpi .n{font-size:30px;font-weight:800}
+  .kpi .t{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
+  .tier{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:13px}
+  .tier.low{background:rgba(255,107,122,.16);color:var(--bad)}
+  .tier.mod{background:rgba(255,184,77,.16);color:var(--warn)}
+  .tier.high{background:rgba(57,217,138,.16);color:var(--good)}
+  .insight{background:#151731;border-left:3px solid var(--brand);padding:12px 14px;border-radius:8px;
+    font-size:13.5px;color:#d7d8ef;margin:12px 0}
+  .insight b{color:var(--brand2)}
+  /* charts */
+  .barrow{display:flex;align-items:center;gap:12px;margin:9px 0}
+  .barrow .bl{width:190px;font-size:13px;color:var(--muted);text-align:right;flex-shrink:0}
+  .bartrack{flex:1;background:var(--panel2);border-radius:8px;overflow:hidden;height:24px;position:relative}
+  .barfill{height:100%;border-radius:8px;display:flex;align-items:center;justify-content:flex-end;
+    padding-right:8px;font-size:12px;font-weight:700;color:#0f1020;transition:width .8s ease}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}.barrow .bl{width:120px}}
+  /* quadrant */
+  .quad{position:relative;height:300px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin-top:8px;overflow:hidden}
+  .quad .axis-x{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+  .quad .axis-y{position:absolute;left:8px;top:50%;transform:translateY(-50%) rotate(-90deg);font-size:11px;color:var(--muted)}
+  .quad .ln{position:absolute;background:var(--line)}
+  .quad .lnv{width:1px;height:100%;left:50%} .quad .lnh{height:1px;width:100%;top:50%}
+  .quad .ql{position:absolute;font-size:10.5px;color:var(--muted);opacity:.8;font-weight:700}
+  .dot{position:absolute;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);opacity:.85;border:1px solid rgba(255,255,255,.25)}
+  .dot.me{width:18px;height:18px;background:#fff;border:3px solid var(--brand);z-index:5}
+  /* matrix */
+  table.mx{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}
+  table.mx th,table.mx td{border:1px solid var(--line);padding:8px 6px;text-align:center}
+  table.mx th{color:var(--muted);font-weight:600}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:middle}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+  .uploadbox{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .maprep{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--muted)}
+  .maprep .ok{color:var(--good)} .maprep .miss{color:var(--warn)}
+  .maprep code{color:var(--brand2)}
+  .donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .stat-note{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">AI</div>
+    <div>
+      <h1>AI Knowledge &amp; Adoption Survey</h1>
+      <p class="sub">Preview of the questionnaire and the insights it produces • ~4–5 min for respondents</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-view="survey">📋 Questionnaire</div>
+    <div class="tab" data-view="results">🎯 Your Results (sample)</div>
+    <div class="tab" data-view="dashboard">📊 Insights Dashboard (aggregate)</div>
+  </div>
+
+  <!-- ============ SURVEY ============ -->
+  <section id="view-survey">
+    <div class="card">
+      <h2>Section 1 · About you</h2>
+      <p class="desc">Everyone answers. Used to segment results by role and current usage.</p>
+
+      <div class="q">
+        <div class="label"><span class="num">1</span><span>Which best describes your role?</span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="q1"> Individual contributor / Specialist</label>
+          <label class="opt"><input type="radio" name="q1"> Manager / Team lead</label>
+          <label class="opt"><input type="radio" name="q1"> Executive / Leadership</label>
+          <label class="opt"><input type="radio" name="q1"> Technical / Engineering</label>
+          <label class="opt"><input type="radio" name="q1"> Other</label>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="label"><span class="num">2</span><span>How often do you use AI tools (Copilot, ChatGPT, Claude…) for work?<span class="pill">controls branching</span></span></div>
+        <div class="opts" id="q2opts">
+          <label class="opt"><input type="radio" name="q2" value="none"> Never</label>
+          <label class="opt"><input type="radio" name="q2" value="tried"> Tried once or twice</label>
+          <label class="opt"><input type="radio" name="q2" value="monthly"> A few times a month</label>
+          <label class="opt"><input type="radio" name="q2" value="weekly"> Weekly</label>
+          <label class="opt"><input type="radio" name="q2" value="daily"> Daily</label>
+        </div>
+      </div>
+
+      <div class="q">
+        <div class="label"><span class="num">3</span><span>Which of these have you used? (select all)</span></div>
+        <div class="opts">
+          <label class="opt"><input type="checkbox" name="q3"> Microsoft Copilot</label>
+          <label class="opt"><input type="checkbox" name="q3"> ChatGPT</label>
+          <label class="opt"><input type="checkbox" name="q3"> Claude</label>
+          <label class="opt"><input type="checkbox" name="q3"> Gemini</label>
+          <label class="opt"><input type="checkbox" name="q3"> Coding assistants</label>
+          <label class="opt"><input type="checkbox" name="q3"> None yet</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Section 2 · Self-rated confidence</h2>
+      <p class="desc">Asked <b>before</b> the quiz — captures perception, which we later compare to actual knowledge (the "confidence gap").</p>
+      <div class="q">
+        <div class="label"><span class="num">4</span><span>Rate your overall understanding of how AI works.</span></div>
+        <div class="likert" data-name="q4">
+          <label><input type="radio" name="q4" value="1"><span>1</span>None</label>
+          <label><input type="radio" name="q4" value="2"><span>2</span>Basic</label>
+          <label><input type="radio" name="q4" value="3"><span>3</span>OK</label>
+          <label><input type="radio" name="q4" value="4"><span>4</span>Good</label>
+          <label><input type="radio" name="q4" value="5"><span>5</span>Expert</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="label"><span class="num">5</span><span>How confident are you using AI tools day to day?</span></div>
+        <div class="likert" data-name="q5">
+          <label><input type="radio" name="q5" value="1"><span>1</span>Not at all</label>
+          <label><input type="radio" name="q5" value="2"><span>2</span>Slightly</label>
+          <label><input type="radio" name="q5" value="3"><span>3</span>Somewhat</label>
+          <label><input type="radio" name="q5" value="4"><span>4</span>Confident</label>
+          <label><input type="radio" name="q5" value="5"><span>5</span>Very</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Section 3 · AI knowledge check <span class="pill">scored</span></h2>
+      <p class="desc">Best guess is fine — not a test. 1 point each; drives the knowledge tier (Low / Moderate / High).</p>
+      <div id="knowledge"></div>
+    </div>
+
+    <div class="branch-note" id="branchNote">🔀 Based on Q2, the survey now branches. Choose an answer in Q2 to preview which follow-up a respondent sees. <b>Non/light users</b> → barriers. <b>Weekly/Daily users</b> → deepening use.</div>
+
+    <div class="card hide" id="sec4a">
+      <h2>Section 4A · Why not (more)? <span class="pill">non / light users</span></h2>
+      <p class="desc">Strongly disagree → Strongly agree (1–5). Directly tests each hypothesized barrier instead of assuming.</p>
+      <div id="barriers"></div>
+      <div class="q">
+        <div class="label"><span class="num">21</span><span>Your single biggest barrier? (pick one)</span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="q21"> Time to learn</label>
+          <label class="opt"><input type="radio" name="q21"> Relevance to my job</label>
+          <label class="opt"><input type="radio" name="q21"> Trust in accuracy</label>
+          <label class="opt"><input type="radio" name="q21"> Privacy &amp; security</label>
+          <label class="opt"><input type="radio" name="q21"> Job-security fear</label>
+          <label class="opt"><input type="radio" name="q21"> No org guidance</label>
+          <label class="opt"><input type="radio" name="q21"> No access / training</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card hide" id="sec4b">
+      <h2>Section 4B · Going deeper <span class="pill">active users</span></h2>
+      <p class="desc">Shown only to weekly/daily users.</p>
+      <div class="q">
+        <div class="label"><span class="num">22</span><span>What limits you from using AI <i>more</i>? (select all)</span></div>
+        <div class="opts">
+          <label class="opt"><input type="checkbox" name="q22"> Accuracy / trust</label>
+          <label class="opt"><input type="checkbox" name="q22"> Privacy rules</label>
+          <label class="opt"><input type="checkbox" name="q22"> Don't know advanced features</label>
+          <label class="opt"><input type="checkbox" name="q22"> Not integrated in my tools</label>
+          <label class="opt"><input type="checkbox" name="q22"> Time to refine prompts</label>
+          <label class="opt"><input type="checkbox" name="q22"> Nothing — I use it fully</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Section 5 · Trust &amp; support</h2>
+      <p class="desc">Everyone. Likert 1–5. Correlated against knowledge in the dashboard.</p>
+      <div id="trust"></div>
+    </div>
+
+    <div class="card">
+      <h2>Section 6 · In your words <span class="pill">optional</span></h2>
+      <div class="q">
+        <div class="label"><span class="num">27</span><span>In one sentence: what would most help you start or expand using AI?</span></div>
+        <textarea placeholder="Optional — qualitative gold for the themes analysis…"></textarea>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn" id="seeResults">See my results →</button>
+      <button class="btn ghost" id="jumpDash">Skip to aggregate dashboard</button>
+    </div>
+    <p class="meta" style="margin-top:12px">This preview auto-fills a sample answer set if you leave things blank, so you can see the output instantly.</p>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="view-results" class="hide">
+    <div class="card">
+      <h2>Your results <span class="muted" style="font-weight:400;font-size:14px">(what each respondent sees / you get per person)</span></h2>
+      <div class="kpis" style="margin-top:14px">
+        <div class="kpi"><div class="t">Knowledge score</div><div class="n" id="rScore">6/8</div><div id="rTier"></div></div>
+        <div class="kpi"><div class="t">Self-rated understanding</div><div class="n" id="rSelf">4/5</div></div>
+        <div class="kpi"><div class="t">Confidence gap</div><div class="n" id="rGap">+18%</div><div class="stat-note" id="rGapLabel"></div></div>
+        <div class="kpi"><div class="t">Top stated barrier</div><div class="n" style="font-size:18px" id="rBar">Trust</div></div>
+      </div>
+      <div class="insight" id="rInsight"></div>
+    </div>
+
+    <div class="card">
+      <h2>Where you sit: the confidence-gap map</h2>
+      <p class="desc">Self-rating (vertical) vs. actual knowledge (horizontal). The mismatch is the coaching signal.</p>
+      <div class="quad" id="quadMe">
+        <div class="ln lnv"></div><div class="ln lnh"></div>
+        <div class="ql" style="top:8px;left:10px">🚩 Overconfident<br><span style="font-weight:400">high self / low actual</span></div>
+        <div class="ql" style="top:8px;right:10px;text-align:right">✅ Confident &amp; capable</div>
+        <div class="ql" style="bottom:26px;left:10px">😟 Unaware &amp; unsure</div>
+        <div class="ql" style="bottom:26px;right:10px;text-align:right">💎 Underconfident<br><span style="font-weight:400">low self / high actual</span></div>
+        <div class="axis-x">Actual knowledge →</div>
+        <div class="axis-y">Self-confidence →</div>
+        <div class="dot me" id="meDot" style="left:75%;top:25%"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="hide">
+    <div class="card">
+      <h2>Aggregate insights dashboard</h2>
+      <p class="desc">Load your <b>Microsoft Forms</b> responses to populate every panel from real data. In Forms: <b>Responses → Open in Excel</b>, then in Excel <b>File → Save As → CSV</b>, and upload that file here. Nothing is uploaded anywhere — parsing happens locally in your browser.</p>
+      <div class="uploadbox" id="uploadbox">
+        <input type="file" id="csvInput" accept=".csv,text/csv" class="hide">
+        <button class="btn" id="csvBtn">⬆ Load Forms CSV export</button>
+        <span class="meta" id="csvStatus" style="margin-left:12px">No file loaded — dashboard is empty.</span>
+      </div>
+      <div id="mapReport" class="maprep hide"></div>
+    </div>
+
+    <div id="dashEmpty" class="card" style="text-align:center;padding:44px 22px">
+      <div style="font-size:40px">📊</div>
+      <h2 style="justify-content:center">Waiting for your data</h2>
+      <p class="desc" style="max-width:520px;margin:6px auto 0">Once you upload the Forms CSV, this section fills with the ranked barriers, knowledge tiers, the knowledge×trust crosstab, and the confidence-gap quadrant — all computed from real responses.</p>
+    </div>
+
+    <div id="dashData" class="hide">
+      <div class="card">
+        <h2>Overview <span class="muted" style="font-weight:400;font-size:14px" id="nlabel"></span></h2>
+        <div class="kpis">
+          <div class="kpi"><div class="t">Respondents</div><div class="n" id="kN">–</div></div>
+          <div class="kpi"><div class="t">Avg knowledge</div><div class="n" id="kAvg">–</div><div class="stat-note" id="kAvgNote"></div></div>
+          <div class="kpi"><div class="t">Active users (wk+)</div><div class="n" id="kActive">–</div></div>
+          <div class="kpi"><div class="t">Overconfident</div><div class="n" id="kOver">–</div><div class="stat-note">high self / low actual</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>1 · Ranked barriers — <span class="muted" style="font-weight:400;font-size:14px">why people don't adopt</span></h2>
+        <p class="desc">Average agreement (1–5) across non/light users. Highest bar = your #1 lever.</p>
+        <div id="barrierChart"></div>
+        <div class="insight" id="barrierInsight"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>2 · Single biggest barrier</h2>
+          <p class="desc">Forced pick-one → clean priority split.</p>
+          <div class="donut-wrap">
+            <svg width="150" height="150" viewBox="0 0 42 42" id="donut"></svg>
+            <div id="donutLegend" style="font-size:13px"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>3 · Knowledge tiers</h2>
+          <p class="desc">How literate is the population?</p>
+          <div id="tierChart"></div>
+          <div class="stat-note" id="tierNote"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4 · The key crosstab: knowledge × trust</h2>
+        <p class="desc">Do people distrust AI because they don't understand it? Split by knowledge tier.</p>
+        <table class="mx" id="crosstab">
+          <tr><th>Knowledge tier</th><th>% who trust AI</th><th>% not adopting</th><th>Cites "trust" as barrier</th></tr>
+        </table>
+        <div class="insight" id="crossInsight"></div>
+      </div>
+
+      <div class="card">
+        <h2>5 · Confidence-gap quadrant (whole population)</h2>
+        <p class="desc">Each dot is a respondent: self-rating vs. actual score. Where the crowd sits tells you the intervention.</p>
+        <div class="quad" id="quadAll">
+          <div class="ln lnv"></div><div class="ln lnh"></div>
+          <div class="ql" style="top:8px;left:10px">🚩 Overconfident</div>
+          <div class="ql" style="top:8px;right:10px;text-align:right">✅ Confident &amp; capable</div>
+          <div class="ql" style="bottom:26px;left:10px">😟 Unaware &amp; unsure</div>
+          <div class="ql" style="bottom:26px;right:10px;text-align:right">💎 Underconfident</div>
+          <div class="axis-x">Actual knowledge →</div>
+          <div class="axis-y">Self-confidence →</div>
+        </div>
+        <div class="legend" id="quadLegend"></div>
+        <div class="insight"><b>Action map:</b> <b>Overconfident</b> → guardrails &amp; verification habits. <b>Unaware/unsure</b> → hands-on onboarding. <b>Underconfident</b> → permission + quick wins. <b>Capable</b> → recruit as champions.</div>
+      </div>
+
+      <div class="card">
+        <h2>6 · Verbatim themes (open text)</h2>
+        <p class="desc">Keyword clustering of the one-liners for the "voice of the user" slide.</p>
+        <div id="themeChart"></div>
+      </div>
+    </div>
+
+    <p class="foot">All figures are computed locally from your uploaded Microsoft Forms CSV. No sample or placeholder data is shown.</p>
+  </section>
+</div>
+
+<script>
+/* ---------- question data ---------- */
+const knowledge = [
+  {n:6, q:"What does <i>generative</i> AI primarily do?", opts:[
+    "Follows fixed if-then rules coded by humans",
+    "Creates new content (text, images, code) from patterns in data",
+    "Only searches the internet for existing answers",
+    "Physically controls robots"], correct:1},
+  {n:7, q:"A large language model (LLM) produces answers by…", opts:[
+    "Retrieving exact answers from a verified database",
+    "Predicting the most likely next words from training data",
+    "Connecting you to a human expert in real time",
+    "Randomly guessing"], correct:1},
+  {n:8, q:"What is an AI \"hallucination\"?", opts:[
+    "When AI states confident but false / made-up information",
+    "When the app crashes",
+    "When AI copies text word-for-word",
+    "A creative drawing mode"], correct:0},
+  {n:9, q:"A \"prompt\" is…", opts:[
+    "The AI's response",
+    "The instruction / input you give the AI",
+    "A software bug",
+    "The training process"], correct:1},
+  {n:10, q:"Which is the <i>best</i> practice at work?", opts:[
+    "Trust all outputs without checking",
+    "Verify important outputs; don't share confidential data unless approved",
+    "Paste any company data for better results",
+    "Give it no context"], correct:1},
+  {n:11, q:"Which task is AI best suited for <i>today</i>?", opts:[
+    "Final legal advice with no human review",
+    "Drafting, summarizing &amp; brainstorming that a human reviews",
+    "Autonomous hiring decisions",
+    "Replacing human judgment entirely"], correct:1},
+  {n:12, q:"Can AI be wrong even when it sounds confident?", opts:[
+    "No — confidence means accuracy",
+    "Yes — tone doesn't guarantee correctness",
+    "Only when offline",
+    "Only for math"], correct:1},
+  {n:13, q:"A key privacy risk with <i>public</i> AI tools is…", opts:[
+    "Sensitive info you enter may be stored / used to train models",
+    "They slow your computer",
+    "They change your password",
+    "There is no risk"], correct:0},
+];
+const barrierItems = [
+  {n:14, t:"I don't have enough <b>time</b> to learn AI tools"},
+  {n:15, t:"I don't <b>understand how AI applies</b> to my job"},
+  {n:16, t:"I don't <b>trust the accuracy</b> of AI outputs"},
+  {n:17, t:"I'm concerned about <b>data privacy / security</b>"},
+  {n:18, t:"I worry about <b>AI replacing jobs</b>"},
+  {n:19, t:"My org hasn't given <b>clear guidance / permission</b>"},
+  {n:20, t:"I lack <b>access to tools or training</b>"},
+];
+const trustItems = [
+  {n:24, t:"I believe AI can make me <b>more productive</b>"},
+  {n:25, t:"I <b>trust AI outputs</b> enough to use them at work"},
+  {n:26, t:"My organization <b>supports responsible AI use</b>"},
+];
+function likert(name){
+  const labs=["Strongly disagree","Disagree","Neutral","Agree","Strongly agree"];
+  let h=`<div class="likert" data-name="${name}">`;
+  for(let i=1;i<=5;i++) h+=`<label><input type="radio" name="${name}" value="${i}"><span>${i}</span>${labs[i-1]}</label>`;
+  return h+"</div>";
+}
+/* build knowledge */
+document.getElementById("knowledge").innerHTML = knowledge.map(k=>`
+  <div class="q"><div class="label"><span class="num">${k.n}</span><span>${k.q}</span></div>
+  <div class="opts">${k.opts.map((o,i)=>`<label class="opt"><input type="radio" name="q${k.n}" data-c="${i===k.correct?1:0}"> ${o}</label>`).join("")}</div></div>`).join("");
+/* build barriers + trust */
+document.getElementById("barriers").innerHTML = barrierItems.map(b=>`
+  <div class="q"><div class="label"><span class="num">${b.n}</span><span>${b.t}</span></div>${likert("q"+b.n)}</div>`).join("");
+document.getElementById("trust").innerHTML = trustItems.map(b=>`
+  <div class="q"><div class="label"><span class="num">${b.n}</span><span>${b.t}</span></div>${likert("q"+b.n)}</div>`).join("");
+
+/* ---------- branching ---------- */
+document.getElementById("q2opts").addEventListener("change",e=>{
+  const v=e.target.value;
+  const active = (v==="weekly"||v==="daily");
+  document.getElementById("sec4b").classList.toggle("hide",!active);
+  document.getElementById("sec4a").classList.toggle("hide",active);
+  document.getElementById("branchNote").innerHTML = active
+    ? "🔀 <b>Active user path shown</b> (Section 4B). Non/light users would instead see the 8 barrier questions."
+    : "🔀 <b>Non/light user path shown</b> (Section 4A barriers). Weekly/Daily users would instead see Section 4B.";
+});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>show(t.dataset.view)));
+function show(v){
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===v));
+  ["survey","results","dashboard"].forEach(s=>document.getElementById("view-"+s).classList.toggle("hide",s!==v));
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(v==="dashboard") drawDashboard();
+  if(v==="results") drawResults();
+}
+
+/* ---------- scoring ---------- */
+function collect(){
+  // knowledge score from actual selections
+  let score=0, answered=0;
+  knowledge.forEach(k=>{
+    const sel=document.querySelector(`input[name="q${k.n}"]:checked`);
+    if(sel){answered++; if(sel.dataset.c==="1") score++;}
+  });
+  const s4=document.querySelector('input[name="q4"]:checked');
+  const s5=document.querySelector('input[name="q5"]:checked');
+  const selfCount=(s4?1:0)+(s5?1:0);
+  const self = selfCount? ((+(s4?.value||0)+ +(s5?.value||0))/selfCount) : 0;
+  const q21=document.querySelector('input[name="q21"]:checked');
+  const topBar = q21? q21.parentElement.textContent.trim() : "—";
+  return {score, answered, self, selfCount, top:topBar};
+}
+function drawResults(){
+  const r=collect();
+  if(r.answered===0 && r.selfCount===0){
+    document.getElementById("rScore").textContent="–";
+    document.getElementById("rSelf").textContent="–";
+    document.getElementById("rGap").textContent="–";
+    document.getElementById("rBar").textContent="–";
+    document.getElementById("rTier").innerHTML="";
+    document.getElementById("rGapLabel").textContent="";
+    document.getElementById("rInsight").innerHTML="<b>Answer the questionnaire</b> (Questionnaire tab) to see your personal results here. This view reflects your own responses only.";
+    document.getElementById("meDot").style.display="none";
+    return;
+  }
+  document.getElementById("meDot").style.display="";
+  const knowPct=r.score/8, selfPct=r.self/5;
+  const gap=Math.round((selfPct-knowPct)*100);
+  document.getElementById("rScore").textContent=r.score+"/8";
+  document.getElementById("rSelf").textContent=r.selfCount? r.self.toFixed(1)+"/5":"–";
+  document.getElementById("rGap").textContent=(gap>=0?"+":"")+gap+"%";
+  document.getElementById("rBar").textContent=r.top.split("/")[0];
+  const tierEl=document.getElementById("rTier");
+  let tier = r.score<=3?["low","Low literacy"]:r.score<=6?["mod","Moderate"]:["high","High literacy"];
+  tierEl.innerHTML=`<span class="tier ${tier[0]}">${tier[1]}</span>`;
+  const gl=document.getElementById("rGapLabel");
+  const gapLabel = gap>15?"Overconfident":gap<-15?"Underconfident":"Well-aligned";
+  gl.textContent=gapLabel;
+  document.getElementById("rInsight").innerHTML =
+    `<b>How to read it:</b> your self-rating is <b>${(selfPct*100).toFixed(0)}%</b> but measured knowledge is <b>${(knowPct*100).toFixed(0)}%</b> → <b>${gapLabel}</b>. `+
+    (gap>15?"Overconfident users are the group most likely to misuse AI without verifying — target them with guardrails."
+      :gap<-15?"You know more than you think — a small nudge and permission likely unlocks adoption."
+      :"Perception matches ability — ready for advanced enablement.");
+  // place dot
+  const dot=document.getElementById("meDot");
+  dot.style.left=Math.max(6,Math.min(94,knowPct*100))+"%";
+  dot.style.top=Math.max(6,Math.min(94,(1-selfPct)*100))+"%";
+}
+
+/* ---------- dashboard: real data from Microsoft Forms CSV ---------- */
+function bars(el,data,max,suffix,dec){
+  document.getElementById(el).innerHTML=data.map(d=>{
+    const val=(dec!=null)? d.v.toFixed(dec):Math.round(d.v);
+    return `<div class="barrow"><div class="bl">${d.l}</div>
+    <div class="bartrack"><div class="barfill" style="width:0%;background:${d.c}" data-w="${Math.max(2,d.v/max*100)}">${val}${suffix||""}</div></div></div>`;}).join("");
+  requestAnimationFrame(()=>document.querySelectorAll(`#${el} .barfill`).forEach(f=>f.style.width=f.dataset.w+"%"));
+}
+const PAL=["#ff6b7a","#ff8a5b","#ffb84d","#ffd24d","#a7d94d","#4dc4ff","#7c6cff","#39d98a"];
+
+/* CSV parser (handles quotes, commas, newlines) */
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,''); const rows=[]; let row=[],cur="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else { if(c=='"')q=true; else if(c==','){row.push(cur);cur="";}
+      else if(c=='\n'){row.push(cur);rows.push(row);row=[];cur="";}
+      else if(c=='\r'){} else cur+=c; }
+  }
+  if(cur.length||row.length){row.push(cur);rows.push(row);}
+  const headers=rows.shift()||[];
+  return rows.filter(r=>r.some(x=>x!=="")).map(r=>{const o={};headers.forEach((h,i)=>o[h.trim()]=(r[i]||"").trim());return o;});
+}
+
+/* field definitions: match Forms column headers by keyword */
+const FIELDS={
+  q2:{hdr:["how often"]},
+  self4:{hdr:["understanding of how ai","overall understanding"]},
+  self5:{hdr:["confident are you"]},
+  q21:{hdr:["biggest barrier","single biggest"]},
+  t_trust:{hdr:["trust ai outputs"]},
+  open:{hdr:["what would most help","one sentence"]},
+};
+const KNOW=[
+  {hdr:["generative"],correct:["creates new content","new content"]},
+  {hdr:["large language","llm"],correct:["predicting"]},
+  {hdr:["hallucination"],correct:["false","made-up","made up"]},
+  {hdr:["a \"prompt\"","prompt\" is","prompt is","prompt”"],correct:["instruction","input you give"]},
+  {hdr:["best practice"],correct:["verify"]},
+  {hdr:["best suited","suited for"],correct:["drafting"]},
+  {hdr:["sounds confident","wrong even"],correct:["tone doesn't guarantee","yes —","yes -"]},
+  {hdr:["privacy risk"],correct:["stored","train"]},
+];
+const BARRIERS=[
+  {l:"Understand how it applies",hdr:["applies to my job","understand how ai"]},
+  {l:"No org guidance",hdr:["clear guidance","guidance / permission","guidance"]},
+  {l:"Access / training",hdr:["access to tools","access to"]},
+  {l:"Trust in accuracy",hdr:["trust the accuracy"]},
+  {l:"Privacy / security",hdr:["data privacy"]},
+  {l:"Time to learn",hdr:["enough time"]},
+  {l:"Fear of replacement",hdr:["replacing jobs","ai replacing"]},
+];
+function findCol(headers,keys){
+  const low=headers.map(h=>h.toLowerCase());
+  for(const k of keys){const i=low.findIndex(h=>h.includes(k));if(i>=0)return headers[i];}
+  return null;
+}
+function normLikert(v){
+  if(v==null)return null; const s=(""+v).toLowerCase().trim();
+  if(/^[1-5]$/.test(s))return +s;
+  if(s.includes("strongly disagree"))return 1;
+  if(s.includes("strongly agree"))return 5;
+  if(s.includes("disagree"))return 2;
+  if(s.includes("neutral"))return 3;
+  if(s.includes("agree"))return 4;
+  const n=parseFloat(s); return isNaN(n)?null:n;
+}
+function tierOf(pct){return pct<0.4?"low":pct>=0.8?"high":"mod";}
+
+let ANALYSIS=null;
+function analyze(rows){
+  const headers=Object.keys(rows[0]||{});
+  const map={}, missing=[];
+  for(const key in FIELDS){const c=findCol(headers,FIELDS[key].hdr);map[key]=c;if(!c)missing.push(key);}
+  const kCols=KNOW.map(k=>({...k,col:findCol(headers,k.hdr)}));
+  const bCols=BARRIERS.map(b=>({...b,col:findCol(headers,b.hdr)}));
+  const denomK=kCols.filter(k=>k.col).length||1;
+
+  const people=rows.map(r=>{
+    let score=0,kAns=0;
+    kCols.forEach(k=>{if(k.col&&r[k.col]){kAns++;const v=r[k.col].toLowerCase();if(k.correct.some(c=>v.includes(c)))score++;}});
+    const s4=map.self4?normLikert(r[map.self4]):null, s5=map.self5?normLikert(r[map.self5]):null;
+    const selfArr=[s4,s5].filter(x=>x!=null);
+    const self=selfArr.length?selfArr.reduce((a,b)=>a+b,0)/selfArr.length:null;
+    const q2=(map.q2&&r[map.q2]?r[map.q2]:"").toLowerCase();
+    const active=/daily|weekly/.test(q2);
+    const notAdopt=/never|once|twice|month/.test(q2);
+    const barriers={}; bCols.forEach(b=>{if(b.col)barriers[b.l]=normLikert(r[b.col]);});
+    const trust=map.t_trust?normLikert(r[map.t_trust]):null;
+    const biggest=map.q21?r[map.q21]:"";
+    const open=map.open?r[map.open]:"";
+    return {score,kAns,knowPct:score/denomK,self,selfPct:self!=null?self/5:null,active,notAdopt,barriers,trust,biggest,open};
+  });
+
+  return {n:people.length,denomK,map,missing,kCols,bCols,people,headers};
+}
+
+function renderDashboard(){
+  const A=ANALYSIS; if(!A)return;
+  document.getElementById("dashEmpty").classList.add("hide");
+  document.getElementById("dashData").classList.remove("hide");
+  const P=A.people, n=A.n;
+  document.getElementById("nlabel").textContent=`(n = ${n})`;
+  // KPIs
+  const avgK=P.reduce((a,p)=>a+p.score,0)/n;
+  const active=P.filter(p=>p.active).length;
+  const over=P.filter(p=>p.selfPct!=null&&p.selfPct-p.knowPct>0.15).length;
+  document.getElementById("kN").textContent=n;
+  document.getElementById("kAvg").innerHTML=avgK.toFixed(1)+`<span style="font-size:16px">/${A.denomK}</span>`;
+  document.getElementById("kAvgNote").textContent=tierOf(avgK/A.denomK)==="low"?"Low literacy":tierOf(avgK/A.denomK)==="high"?"High literacy":"Moderate literacy";
+  document.getElementById("kActive").textContent=pct(active,n);
+  document.getElementById("kOver").textContent=pct(over,n);
+
+  // 1 barriers avg
+  const light=P.filter(p=>!p.active);
+  const base=light.length?light:P;
+  const bAvg=A.bCols.filter(b=>b.col).map(b=>{
+    const vals=base.map(p=>p.barriers[b.l]).filter(x=>x!=null);
+    return {l:b.l,v:vals.length?vals.reduce((a,c)=>a+c,0)/vals.length:0};
+  }).sort((a,b)=>b.v-a.v).map((d,i)=>({...d,c:PAL[i%PAL.length]}));
+  if(bAvg.length){bars("barrierChart",bAvg,5,"",1);
+    document.getElementById("barrierInsight").innerHTML=`<b>Reads as:</b> the top barrier among non/light users is <b>${bAvg[0].l}</b> (${bAvg[0].v.toFixed(1)}/5)`+(bAvg[1]?`, then <b>${bAvg[1].l}</b> (${bAvg[1].v.toFixed(1)}). Prioritise the top bars — they are the highest-leverage interventions.`:".");
+  } else document.getElementById("barrierChart").innerHTML="<p class='meta'>No barrier columns detected in the CSV.</p>";
+
+  // 2 donut biggest barrier
+  const tally={}; P.forEach(p=>{const b=(p.biggest||"").trim();if(b)tally[b]=(tally[b]||0)+1;});
+  const dEntries=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+  const totalB=dEntries.reduce((a,e)=>a+e[1],0);
+  if(totalB){
+    let off=0,svg="",leg="";
+    dEntries.forEach((e,i)=>{const pctv=e[1]/totalB*100,c=PAL[i%PAL.length];
+      svg+=`<circle r="15.915" cx="21" cy="21" fill="transparent" stroke="${c}" stroke-width="6" stroke-dasharray="${pctv} ${100-pctv}" stroke-dashoffset="${25-off}"></circle>`;off+=pctv;
+      leg+=`<div style="margin:3px 0"><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${c};margin-right:7px"></i>${e[0]} — <b>${Math.round(pctv)}%</b></div>`;});
+    document.getElementById("donut").innerHTML=svg;
+    document.getElementById("donutLegend").innerHTML=leg;
+  } else {document.getElementById("donut").innerHTML="";document.getElementById("donutLegend").innerHTML="<span class='meta'>No 'biggest barrier' column detected.</span>";}
+
+  // 3 tiers
+  const tiers={low:0,mod:0,high:0}; P.forEach(p=>tiers[tierOf(p.knowPct)]++);
+  bars("tierChart",[
+    {l:"Low",v:tiers.low/n*100,c:"#ff6b7a"},
+    {l:"Moderate",v:tiers.mod/n*100,c:"#ffb84d"},
+    {l:"High",v:tiers.high/n*100,c:"#39d98a"}],100,"%",0);
+  document.getElementById("tierNote").textContent=`${pct(tiers.low+tiers.mod,n)} sit at Low/Moderate — the training-addressable base.`;
+
+  // 4 crosstab
+  const tbl=document.getElementById("crosstab");
+  tbl.innerHTML='<tr><th>Knowledge tier</th><th>% who trust AI</th><th>% not adopting</th><th>Cites "trust" as barrier</th></tr>';
+  [["low","Low"],["mod","Moderate"],["high","High"]].forEach(([tk,tl],idx)=>{
+    const grp=P.filter(p=>tierOf(p.knowPct)===tk); if(!grp.length){tbl.innerHTML+=`<tr><td>${tl}</td><td>–</td><td>–</td><td>–</td></tr>`;return;}
+    const tr=grp.filter(p=>p.trust!=null&&p.trust>=4).length;
+    const na=grp.filter(p=>p.notAdopt).length;
+    const ct=grp.filter(p=>/trust/i.test(p.biggest)||(p.barriers["Trust in accuracy"]!=null&&p.barriers["Trust in accuracy"]>=4)).length;
+    const col=idx===0?"var(--bad)":idx===1?"var(--warn)":"var(--good)";
+    tbl.innerHTML+=`<tr><td>${tl}</td><td style="color:${col}">${pct(tr,grp.length)}</td><td>${pct(na,grp.length)}</td><td>${pct(ct,grp.length)}</td></tr>`;
+  });
+  const loT=P.filter(p=>tierOf(p.knowPct)==="low"), hiT=P.filter(p=>tierOf(p.knowPct)==="high");
+  const loTrust=loT.length?Math.round(loT.filter(p=>p.trust>=4).length/loT.length*100):null;
+  const hiTrust=hiT.length?Math.round(hiT.filter(p=>p.trust>=4).length/hiT.length*100):null;
+  document.getElementById("crossInsight").innerHTML=(loTrust!=null&&hiTrust!=null)
+    ?`<b>The gap, quantified:</b> trust in AI moves from <b>${loTrust}%</b> (low knowledge) to <b>${hiTrust}%</b> (high knowledge). ${hiTrust>loTrust?"Distrust tracks with low literacy — raising knowledge should lift both trust and adoption.":"Trust does not rise with knowledge here — investigate other drivers."}`
+    :"Need respondents across knowledge tiers to compute the trust gap.";
+
+  // 5 quadrant
+  const q=document.getElementById("quadAll");
+  q.querySelectorAll(".dot").forEach(d=>d.remove());
+  const cnt={over:0,cap:0,un:0,under:0};
+  P.forEach(p=>{if(p.selfPct==null)return;
+    const hiS=p.selfPct>=0.5,hiK=p.knowPct>=0.5;
+    const cls=hiS&&!hiK?["over","#ff6b7a"]:hiS&&hiK?["cap","#39d98a"]:!hiS&&!hiK?["un","#ffb84d"]:["under","#4dc4ff"];
+    cnt[cls[0]]++;
+    const d=document.createElement("div");d.className="dot";d.style.background=cls[1];
+    d.style.left=Math.max(4,Math.min(96,p.knowPct*100+(Math.random()*8-4)))+"%";
+    d.style.top=Math.max(4,Math.min(96,(1-p.selfPct)*100+(Math.random()*8-4)))+"%";
+    q.appendChild(d);});
+  const tot=cnt.over+cnt.cap+cnt.un+cnt.under||1;
+  document.getElementById("quadLegend").innerHTML=
+    `<span><i style="background:var(--bad)"></i>Overconfident ${Math.round(cnt.over/tot*100)}% — may misuse AI</span>`+
+    `<span><i style="background:var(--warn)"></i>Unaware &amp; unsure ${Math.round(cnt.un/tot*100)}% — need onboarding</span>`+
+    `<span><i style="background:var(--info)"></i>Underconfident ${Math.round(cnt.under/tot*100)}% — nudge/enable</span>`+
+    `<span><i style="background:var(--good)"></i>Confident &amp; capable ${Math.round(cnt.cap/tot*100)}% — champions</span>`;
+
+  // 6 themes
+  const buckets=[
+    {l:"Role-specific examples",re:/role|example|my job|use case|specific|relevan/i,c:PAL[0]},
+    {l:"Clear permission / guidance",re:/allow|permission|guidance|policy|approv|rule/i,c:PAL[2]},
+    {l:"Time / training",re:/time|training|learn|course|workshop/i,c:PAL[5]},
+    {l:"Proof of accuracy / trust",re:/accura|trust|reliab|prove|verify|correct/i,c:PAL[6]},
+    {l:"Better access / tools",re:/access|tool|integrat|licen|available/i,c:PAL[4]},
+  ];
+  const opens=P.map(p=>(p.open||"").trim()).filter(Boolean);
+  if(opens.length){
+    const bc=buckets.map(b=>({l:b.l,c:b.c,v:opens.filter(o=>b.re.test(o)).length/opens.length*100})).filter(b=>b.v>0).sort((a,b)=>b.v-a.v);
+    bars("themeChart",bc.length?bc:[{l:"(uncategorised)",v:100,c:PAL[7]}],100,"%",0);
+  } else document.getElementById("themeChart").innerHTML="<p class='meta'>No open-text responses found.</p>";
+}
+function pct(a,b){return b?Math.round(a/b*100)+"%":"–";}
+
+/* upload wiring */
+document.getElementById("csvBtn").addEventListener("click",()=>document.getElementById("csvInput").click());
+document.getElementById("csvInput").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const rows=parseCSV(ev.target.result);
+      if(!rows.length){setStatus("⚠ No data rows found in that CSV.",true);return;}
+      ANALYSIS=analyze(rows);
+      setStatus(`✔ Loaded ${rows.length} responses from "${f.name}".`,false);
+      showMapReport();
+      renderDashboard();
+    }catch(err){setStatus("⚠ Could not parse CSV: "+err.message,true);}
+  };
+  reader.readAsText(f);
+});
+function setStatus(msg,warn){const s=document.getElementById("csvStatus");s.textContent=msg;s.style.color=warn?"var(--warn)":"var(--good)";}
+function showMapReport(){
+  const A=ANALYSIS,el=document.getElementById("mapReport");el.classList.remove("hide");
+  const kFound=A.kCols.filter(k=>k.col).length, bFound=A.bCols.filter(b=>b.col).length;
+  const named={q2:"How often (usage)",self4:"Self-understanding",self5:"Self-confidence",q21:"Biggest barrier",t_trust:"Trust in AI outputs",open:"Open text"};
+  let miss=A.missing.map(m=>`<code>${named[m]||m}</code>`);
+  el.innerHTML=`<b>Column auto-mapping</b> · <span class="ok">${kFound}/8 knowledge</span> · <span class="ok">${bFound}/7 barriers</span>`+
+    (miss.length?` · <span class="miss">not found: ${miss.join(", ")}</span> — panels using those stay blank. Tip: keep the Forms question wording from the build guide so headers match.`:` · <span class="ok">all core fields matched.</span>`);
+}
+
+let dashDrawn=false;
+function drawDashboard(){ if(ANALYSIS) renderDashboard(); }
+
+/* ---------- buttons ---------- */
+document.getElementById("seeResults").addEventListener("click",()=>show("results"));
+document.getElementById("jumpDash").addEventListener("click",()=>show("dashboard"));
+</script>
+</body>
+</html>
