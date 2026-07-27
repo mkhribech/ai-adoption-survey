@@ -244,10 +244,10 @@
     </div>
 
     <div class="btnrow">
-      <button class="btn" id="seeResults">See my results →</button>
+      <button class="btn" id="seeResults">Submit &amp; see my results →</button>
       <button class="btn ghost" id="jumpDash">Skip to aggregate dashboard</button>
     </div>
-    <p class="meta" style="margin-top:12px">This preview auto-fills a sample answer set if you leave things blank, so you can see the output instantly.</p>
+    <p class="meta" id="submitStatus" style="margin-top:12px">Your response is stored securely in Azure (your tenant). Results below reflect only your own answers.</p>
   </section>
 
   <!-- ============ RESULTS ============ -->
@@ -283,11 +283,16 @@
   <section id="view-dashboard" class="hide">
     <div class="card">
       <h2>Aggregate insights dashboard</h2>
-      <p class="desc">Load your <b>Microsoft Forms</b> responses to populate every panel from real data. In Forms: <b>Responses → Open in Excel</b>, then in Excel <b>File → Save As → CSV</b>, and upload that file here. Nothing is uploaded anywhere — parsing happens locally in your browser.</p>
-      <div class="uploadbox" id="uploadbox">
+      <p class="desc">Responses submitted through this survey are stored securely in <b>Azure Table Storage</b> in your tenant. Paste your admin key and pull live results — or load a Microsoft Forms CSV export instead.</p>
+      <div class="uploadbox" id="azurebox">
+        <input type="password" id="adminKey" placeholder="Admin key" style="background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:13px;min-width:260px">
+        <button class="btn" id="azBtn">⟳ Load live results from Azure</button>
+        <span class="meta" id="azStatus"></span>
+      </div>
+      <div class="uploadbox" id="uploadbox" style="margin-top:12px">
         <input type="file" id="csvInput" accept=".csv,text/csv" class="hide">
-        <button class="btn" id="csvBtn">⬆ Load Forms CSV export</button>
-        <span class="meta" id="csvStatus" style="margin-left:12px">No file loaded — dashboard is empty.</span>
+        <button class="btn ghost" id="csvBtn">⬆ Or load a Forms CSV export</button>
+        <span class="meta" id="csvStatus" style="margin-left:12px"></span>
       </div>
       <div id="mapReport" class="maprep hide"></div>
     </div>
@@ -745,9 +750,84 @@ function showMapReport(){
 let dashDrawn=false;
 function drawDashboard(){ if(ANALYSIS) renderDashboard(); }
 
+/* ---------- Azure backend: submit + live load ---------- */
+const AZURE_BASE="https://func-ai-survey12121.azurewebsites.net";
+const BARRIER_MAP={q14:"Time to learn",q15:"Understand how it applies",q16:"Trust in accuracy",q17:"Privacy / security",q18:"Fear of replacement",q19:"No org guidance",q20:"Access / training"};
+
+function labelOf(name){const el=document.querySelector(`input[name="${name}"]:checked`);return el?el.parentElement.textContent.trim():null;}
+function likVal(name){const el=document.querySelector(`input[name="${name}"]:checked`);return el?+el.value:null;}
+function collectFull(){
+  const r=collect();
+  const tools=[...document.querySelectorAll('input[name="q3"]:checked')].map(e=>e.parentElement.textContent.trim());
+  const kFlags=knowledge.map(k=>{const s=document.querySelector(`input[name="q${k.n}"]:checked`);return s?(s.dataset.c==="1"?1:0):null;});
+  const barriers={}; Object.keys(BARRIER_MAP).forEach(q=>{const v=likVal(q); if(v!=null) barriers[BARRIER_MAP[q]]=v;});
+  const freqEl=document.querySelector('input[name="q2"]:checked');
+  return {
+    role:labelOf("q1"),
+    freq:freqEl?freqEl.parentElement.textContent.trim():null,
+    tools,
+    self4:likVal("q4"), self5:likVal("q5"),
+    score:r.score, kFlags,
+    barriers,
+    biggest:labelOf("q21"),
+    trust:{productive:likVal("q24"),trustout:likVal("q25"),support:likVal("q26")},
+    open:(document.querySelector('#view-survey textarea')?.value||"").trim()
+  };
+}
+async function submitResponse(){
+  const payload=collectFull();
+  const st=document.getElementById("submitStatus");
+  try{
+    const res=await fetch(AZURE_BASE+"/api/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(res.ok){st.textContent="✔ Response saved. Thank you! Your personal results are below.";st.style.color="var(--good)";}
+    else{st.textContent="⚠ Couldn't save your response (server error). Your results still show below.";st.style.color="var(--warn)";}
+  }catch(e){st.textContent="⚠ Couldn't reach the server to save (offline?). Your results still show below.";st.style.color="var(--warn)";}
+}
+
+/* build ANALYSIS from structured Azure responses, reusing renderDashboard */
+function analyzeStructured(items){
+  const people=items.map(it=>{
+    const kf=(it.kFlags||[]).filter(x=>x!=null);
+    const score=(typeof it.score==="number")?it.score:kf.reduce((a,b)=>a+b,0);
+    const selfArr=[it.self4,it.self5].filter(x=>x!=null);
+    const self=selfArr.length?selfArr.reduce((a,b)=>a+b,0)/selfArr.length:null;
+    const freq=(it.freq||"").toLowerCase();
+    return {
+      score, knowPct:score/8,
+      self, selfPct:self!=null?self/5:null,
+      active:/daily|weekly/.test(freq),
+      notAdopt:/never|once|twice|month/.test(freq),
+      barriers:it.barriers||{},
+      trust:(it.trust&&it.trust.trustout!=null)?it.trust.trustout:null,
+      biggest:it.biggest||"",
+      open:it.open||""
+    };
+  });
+  return {n:people.length,denomK:8,people,
+    bCols:BARRIERS.map(b=>({l:b.l,col:true})),
+    kCols:KNOW.map(()=>({col:true}))};
+}
+async function loadFromAzure(){
+  const key=document.getElementById("adminKey").value.trim();
+  const st=document.getElementById("azStatus");
+  if(!key){st.textContent="Enter your admin key first.";st.style.color="var(--warn)";return;}
+  st.textContent="Loading…";st.style.color="var(--muted)";
+  try{
+    const res=await fetch(`${AZURE_BASE}/api/responses?code=${encodeURIComponent(key)}`);
+    if(!res.ok){st.textContent=res.status===401?"⚠ Invalid admin key.":"⚠ Server error "+res.status;st.style.color="var(--warn)";return;}
+    const arr=await res.json();
+    if(!Array.isArray(arr)||!arr.length){st.textContent="No responses stored yet.";st.style.color="var(--warn)";return;}
+    ANALYSIS=analyzeStructured(arr);
+    st.textContent=`✔ Loaded ${arr.length} live response${arr.length>1?"s":""} from Azure.`;st.style.color="var(--good)";
+    document.getElementById("mapReport").classList.add("hide");
+    renderDashboard();
+  }catch(e){st.textContent="⚠ Couldn't reach Azure: "+e.message;st.style.color="var(--warn)";}
+}
+
 /* ---------- buttons ---------- */
-document.getElementById("seeResults").addEventListener("click",()=>show("results"));
+document.getElementById("seeResults").addEventListener("click",()=>{submitResponse();show("results");});
 document.getElementById("jumpDash").addEventListener("click",()=>show("dashboard"));
+document.getElementById("azBtn").addEventListener("click",loadFromAzure);
 </script>
 </body>
 </html>
